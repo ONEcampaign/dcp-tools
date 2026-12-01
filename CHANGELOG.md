@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   object under a remote prefix before writing, and raises a `ValueError` for a URL that names a
   whole bucket. `export_mcf_file` and `Nodes.export_to_mcf_file` with `overwrite=False` raise a
   `ValueError` for a remote path. Install the `gcs` extra (`dcp-tools[gcs]`) to export to GCS.
+- `Nodes.export_to_mcf_file` creates the file's parent directory if it is missing.
 
 ### Changed
 - `export_all` deletes and recreates the target directory instead of emptying it. It raises a

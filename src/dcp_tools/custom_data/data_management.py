@@ -5,7 +5,6 @@ from __future__ import annotations
 import contextlib
 import json
 import logging
-import os
 import posixpath
 from collections.abc import Sequence
 from os import PathLike
@@ -1433,7 +1432,7 @@ class CustomDataManager:
         # Default importName to the export directory name (matching the prep job's
         # fallback) for this export only, without mutating manager state, so
         # re-exporting to another directory picks up that directory's name.
-        filesystem, root = url_to_fs(os.fspath(dir_path))
+        filesystem, root = url_to_fs(dir_path)
         config = self._config
         if config.import_name is None:
             config = config.model_copy(update={"import_name": posixpath.basename(root)})
@@ -1458,16 +1457,12 @@ class CustomDataManager:
         """
         mcf_file_name = validate_mcf_file_name(mcf_file_name)
 
-        filesystem, root = url_to_fs(os.fspath(dir_path))
-        output_path = f"{root}/{mcf_file_name}"
-
         nodes = self._mcf_nodes.get(mcf_file_name)
         if not nodes:
             raise ValueError(f"No data available for '{mcf_file_name}'")
 
-        filesystem.makedirs(posixpath.dirname(output_path), exist_ok=True)
         nodes.export_to_mcf_file(
-            file_path=filesystem.unstrip_protocol(output_path), overwrite=overwrite
+            file_path=posixpath.join(dir_path, mcf_file_name), overwrite=overwrite
         )
 
     def config_to_dict(self) -> dict:
@@ -1501,7 +1496,7 @@ class CustomDataManager:
         if not self._data:
             raise ValueError("No data to export")
 
-        filesystem, root = url_to_fs(os.fspath(dir_path))
+        filesystem, root = url_to_fs(dir_path)
         for file, data in self._data.items():
             path = f"{root}/{file}"
             filesystem.makedirs(posixpath.dirname(path), exist_ok=True)
@@ -1530,7 +1525,7 @@ class CustomDataManager:
         payload = {
             "specs": [spec.model_dump(mode="json") for spec in self._vertical_specs]
         }
-        filesystem, root = url_to_fs(os.fspath(dir_path))
+        filesystem, root = url_to_fs(dir_path)
         output_path = f"{root}/{file_name}"
         filesystem.makedirs(posixpath.dirname(output_path), exist_ok=True)
         with filesystem.open(output_path, "w") as f:
@@ -1593,7 +1588,7 @@ class CustomDataManager:
         # previous export in place to fix and retry against.
         self.validate_config()
 
-        filesystem, root = url_to_fs(os.fspath(dir_path))
+        filesystem, root = url_to_fs(dir_path)
         # gcsfs deletes the bucket itself when the root has no key.
         if "/" not in root.strip("/"):
             raise ValueError(f"Refusing to empty a whole bucket: {dir_path}")

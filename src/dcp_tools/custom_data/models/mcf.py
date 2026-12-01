@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-import os
+import posixpath
 from enum import Enum
 from os import PathLike
 from pathlib import Path
@@ -261,9 +261,11 @@ class Nodes(BaseModel):
         Raises:
             ValueError: If ``overwrite`` is False and the path is remote.
         """
-        filesystem, path = url_to_fs(os.fspath(file_path))
+        filesystem, path = url_to_fs(file_path)
         if not overwrite and not isinstance(filesystem, LocalFileSystem):
             raise ValueError(f"Cannot append to a remote MCF file: {file_path}")
+
+        filesystem.makedirs(posixpath.dirname(path), exist_ok=True)
 
         with filesystem.open(path, "w" if overwrite else "a") as f:
             for node in self.nodes:

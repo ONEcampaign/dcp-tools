@@ -10,7 +10,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - `export_all`, `export_config`, `export_data`, `export_mcf_file` and `export_vertical_specs` write
   to fsspec URLs such as `gs://bucket/folder` as well as local paths. `export_all` deletes every
-  object under a remote prefix before writing. `export_mcf_file` with `overwrite=False` raises a
+  object under a remote prefix before writing, and raises a `ValueError` for a URL that names a
+  whole bucket. `export_mcf_file` and `Nodes.export_to_mcf_file` with `overwrite=False` raise a
   `ValueError` for a remote path. Install the `gcs` extra (`dcp-tools[gcs]`) to export to GCS.
 
 ### Changed

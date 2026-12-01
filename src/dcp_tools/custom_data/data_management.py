@@ -13,6 +13,7 @@ from typing import Any
 
 import pandas as pd
 from fsspec.core import url_to_fs
+from fsspec.implementations.local import LocalFileSystem
 
 from dcp_tools.custom_data.config_utils import (
     DuplicatePolicy,
@@ -1419,7 +1420,8 @@ class CustomDataManager:
         are present and that the config is valid.
 
         Args:
-            dir_path: Path to the directory where the config will be exported.
+            dir_path: Path or fsspec URL of the directory where the config will be
+                exported.
 
         Raises:
             ValueError: If the config is not valid
@@ -1448,10 +1450,11 @@ class CustomDataManager:
         """Export the MCF file to a file
 
         Args:
-            dir_path: Path to the directory where the MCF file will be exported.
+            dir_path: Path or fsspec URL of the directory where the MCF file will be
+                exported.
             mcf_file_name: Name of the MCF file (must end in .mcf). Defaults to "custom_nodes.mcf".
             overwrite: If True, overwrite the file if it exists. If False, append to
-                it, which a remote path refuses with a ValueError. Defaults to True.
+                it. A remote path raises a ValueError. Defaults to True.
         """
         mcf_file_name = validate_mcf_file_name(mcf_file_name)
 
@@ -1491,7 +1494,8 @@ class CustomDataManager:
         """Export the data to CSV files
 
         Args:
-            dir_path: Path to the directory where the data will be exported.
+            dir_path: Path or fsspec URL of the directory where the data will be
+                exported.
         """
 
         if not self._data:
@@ -1512,7 +1516,8 @@ class CustomDataManager:
         spec has been added.
 
         Args:
-            dir_path: Path to the directory where the file will be exported.
+            dir_path: Path or fsspec URL of the directory where the file will be
+                exported.
 
         Raises:
             ValueError: If no vertical specs have been added.
@@ -1576,8 +1581,8 @@ class CustomDataManager:
                 Defaults to False.
 
         Raises:
-            ValueError: If an input file has no data entry, or if the config is
-                invalid.
+            ValueError: If an input file has no data entry, if the config is
+                invalid, or if a remote ``dir_path`` names a whole bucket.
         """
 
         if validate_data:
@@ -1588,12 +1593,19 @@ class CustomDataManager:
         self.validate_config()
 
         filesystem, root = url_to_fs(os.fspath(dir_path))
-        filesystem.makedirs(root, exist_ok=True)
-        for existing in filesystem.ls(root, detail=True):
-            if existing["type"] == "directory" and not existing.get("islink"):
-                filesystem.rm(existing["name"], recursive=True)
-            else:
-                filesystem.rm_file(existing["name"])
+        if isinstance(filesystem, LocalFileSystem):
+            filesystem.makedirs(root, exist_ok=True)
+            for existing in filesystem.ls(root, detail=True):
+                if existing["type"] == "directory":
+                    filesystem.rm(existing["name"], recursive=True)
+                else:
+                    filesystem.rm_file(existing["name"])
+        else:
+            if "/" not in root.strip("/"):
+                raise ValueError(f"Refusing to empty a whole bucket: {dir_path}")
+            # Object stores have no directories, and fsspec's rm reads names as globs.
+            for path in filesystem.find(root):
+                filesystem.rm_file(path)
 
         self.export_config(dir_path)
 

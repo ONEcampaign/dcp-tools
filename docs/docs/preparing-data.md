@@ -440,6 +440,10 @@ always, the data CSVs for any registered DataFrames, `vertical_specs.json` if an
 and every MCF file you've added nodes to. To write only part of the bundle, use the individual
 `export_*` methods below.
 
+The directory can also be an fsspec URL such as `gs://bucket/folder`, and `export_all` then
+deletes every object under that prefix before writing. Exporting to GCS needs the `gcs` extra:
+`pip install "dcp-tools[gcs]"`.
+
 Pass `validate_data=True` to raise if any declared input file has no registered DataFrame
 (pattern entries are exempt, since they carry no local data by design):
 

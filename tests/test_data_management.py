@@ -447,7 +447,7 @@ def _manager_with_every_bundle_file():
 
 
 def test_export_all_writes_to_an_fsspec_url(tmp_path, monkeypatch, memory_filesystem):
-    """An fsspec URL gets the same files as a local export, and nothing lands locally."""
+    """An fsspec URL gets the files a local export writes, and nothing lands locally."""
     manager = _manager_with_every_bundle_file()
     local = tmp_path / "local" / "bundle"
     manager.export_all(local)
@@ -474,6 +474,7 @@ def test_export_all_empties_a_remote_prefix_first(memory_filesystem):
     """Every object under the prefix is deleted, at any depth."""
     memory_filesystem.pipe("/bucket/bundle/stale.csv", b"col\n1\n")
     memory_filesystem.pipe("/bucket/bundle/old/nodes.mcf", b"gone")
+    memory_filesystem.pipe("/bucket/bundle/data[v2]/x.csv", b"gone")
     manager = CustomDataManager()
     manager.add_variable_to_mcf(dcid="MyVariable", name="My Variable")
 
@@ -483,6 +484,33 @@ def test_export_all_empties_a_remote_prefix_first(memory_filesystem):
         "/bucket/bundle/config.json",
         "/bucket/bundle/custom_nodes.mcf",
     ]
+
+
+def test_export_all_refuses_to_empty_a_whole_bucket(memory_filesystem):
+    memory_filesystem.pipe("/bucket/other_import/config.json", b"{}")
+    manager = CustomDataManager()
+    manager.add_variable_to_mcf(dcid="MyVariable", name="My Variable")
+
+    with pytest.raises(ValueError, match="whole bucket"):
+        manager.export_all("memory://bucket")
+
+    assert memory_filesystem.exists("/bucket/other_import/config.json")
+
+
+def test_export_all_removes_a_symlink_without_following_it(tmp_path):
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "keep.txt").write_text("keep")
+    bundle = tmp_path / "bundle"
+    bundle.mkdir()
+    (bundle / "link").symlink_to(outside)
+    manager = CustomDataManager()
+    manager.add_variable_to_mcf(dcid="MyVariable", name="My Variable")
+
+    manager.export_all(bundle)
+
+    assert not (bundle / "link").exists()
+    assert (outside / "keep.txt").read_text() == "keep"
 
 
 def test_export_mcf_file_refuses_to_append_to_a_remote_path(memory_filesystem):

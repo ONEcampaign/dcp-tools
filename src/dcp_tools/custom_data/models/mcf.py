@@ -254,9 +254,9 @@ class Nodes(BaseModel):
         """Exports the MCF nodes to a file.
 
         Args:
-            file_path: The path of the file to which to export.
+            file_path: The path or fsspec URL of the file to which to export.
             overwrite: If True, overwrite the file if it exists. If False, append to the
-                file, which a remote path refuses.
+                file. A remote path raises a ValueError.
 
         Raises:
             ValueError: If ``overwrite`` is False and the path is remote.

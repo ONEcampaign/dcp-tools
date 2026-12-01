@@ -1419,8 +1419,7 @@ class CustomDataManager:
         are present and that the config is valid.
 
         Args:
-            dir_path: Path or fsspec URL of the directory where the config will be
-                exported.
+            dir_path: Path or URL of the directory where the config will be exported.
 
         Raises:
             ValueError: If the config is not valid
@@ -1449,8 +1448,7 @@ class CustomDataManager:
         """Export the MCF file to a file
 
         Args:
-            dir_path: Path or fsspec URL of the directory where the MCF file will be
-                exported.
+            dir_path: Path or URL of the directory where the MCF file will be exported.
             mcf_file_name: Name of the MCF file (must end in .mcf). Defaults to "custom_nodes.mcf".
             overwrite: If True, overwrite the file if it exists. If False, append to
                 it. A remote path raises a ValueError. Defaults to True.
@@ -1489,8 +1487,7 @@ class CustomDataManager:
         """Export the data to CSV files
 
         Args:
-            dir_path: Path or fsspec URL of the directory where the data will be
-                exported.
+            dir_path: Path or URL of the directory where the data will be exported.
         """
 
         if not self._data:
@@ -1511,8 +1508,7 @@ class CustomDataManager:
         spec has been added.
 
         Args:
-            dir_path: Path or fsspec URL of the directory where the file will be
-                exported.
+            dir_path: Path or URL of the directory where the file will be exported.
 
         Raises:
             ValueError: If no vertical specs have been added.
@@ -1569,8 +1565,8 @@ class CustomDataManager:
         `export_mcf_file`.
 
         Args:
-            dir_path: Path or fsspec URL of the directory where the config and data
-                will be exported.
+            dir_path: Path or URL of the directory where the config and data will be
+                exported.
             validate_data: If True, raise a ValueError before exporting if any input
                 file declared in the config does not have a corresponding data entry.
                 Defaults to False.

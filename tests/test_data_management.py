@@ -6,7 +6,6 @@ from unittest.mock import patch
 import fsspec
 import pandas as pd
 import pytest
-from fsspec.implementations.memory import MemoryFileSystem
 
 from dcp_tools import CustomDataManager
 from dcp_tools.custom_data.data_management import (
@@ -526,26 +525,14 @@ def test_export_all_refuses_to_empty_the_working_directory(tmp_path, monkeypatch
     assert (tmp_path / "keep.txt").exists()
 
 
-def test_export_mcf_file_appends_without_append_mode(memory_filesystem, monkeypatch):
-    """overwrite=False keeps the existing nodes where append mode is unavailable."""
-    open_file = MemoryFileSystem._open
+def test_export_mcf_file_refuses_to_append_to_a_remote_path(memory_filesystem):
+    manager = CustomDataManager()
+    manager.add_variable_to_mcf(dcid="MyVariable", name="My Variable")
 
-    def open_without_append(self, path, mode="rb", **kwargs):
-        if "a" in mode:
-            raise NotImplementedError("append")
-        return open_file(self, path, mode, **kwargs)
+    with pytest.raises(ValueError, match="append"):
+        manager.export_mcf_file("memory://bucket/bundle", overwrite=False)
 
-    monkeypatch.setattr(MemoryFileSystem, "_open", open_without_append)
-    first = CustomDataManager()
-    first.add_variable_to_mcf(dcid="First", name="First")
-    second = CustomDataManager()
-    second.add_variable_to_mcf(dcid="Second", name="Second")
-
-    first.export_mcf_file("memory://bucket/bundle")
-    second.export_mcf_file("memory://bucket/bundle", overwrite=False)
-
-    nodes = memory_filesystem.cat_file("/bucket/bundle/custom_nodes.mcf").decode()
-    assert nodes.index("dcid:First") < nodes.index("dcid:Second")
+    assert not memory_filesystem.exists("/bucket/bundle/custom_nodes.mcf")
 
 
 def test_export_all_keeps_previous_bundle_when_config_is_invalid(tmp_path):

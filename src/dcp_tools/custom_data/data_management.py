@@ -1454,7 +1454,7 @@ class CustomDataManager:
                 exported.
             mcf_file_name: Name of the MCF file (must end in .mcf). Defaults to "custom_nodes.mcf".
             overwrite: If True, overwrite the file if it exists. If False, append to
-                it. Defaults to True.
+                it. A remote path raises a ValueError. Defaults to True.
         """
         mcf_file_name = validate_mcf_file_name(mcf_file_name)
 

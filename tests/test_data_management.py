@@ -513,6 +513,18 @@ def test_export_all_removes_a_symlink_without_following_it(tmp_path):
     assert (outside / "keep.txt").read_text() == "keep"
 
 
+def test_export_all_refuses_to_empty_the_working_directory(tmp_path, monkeypatch):
+    (tmp_path / "keep.txt").write_text("keep")
+    monkeypatch.chdir(tmp_path)
+    manager = CustomDataManager()
+    manager.add_variable_to_mcf(dcid="MyVariable", name="My Variable")
+
+    with pytest.raises(ValueError, match="working directory"):
+        manager.export_all(".")
+
+    assert (tmp_path / "keep.txt").exists()
+
+
 def test_export_mcf_file_refuses_to_append_to_a_remote_path(memory_filesystem):
     manager = CustomDataManager()
     manager.add_variable_to_mcf(dcid="MyVariable", name="My Variable")

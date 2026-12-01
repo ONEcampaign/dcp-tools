@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
 import logging
 import os
@@ -13,7 +14,6 @@ from typing import Any
 
 import pandas as pd
 from fsspec.core import url_to_fs
-from fsspec.implementations.local import LocalFileSystem
 
 from dcp_tools.custom_data.config_utils import (
     DuplicatePolicy,
@@ -1582,7 +1582,8 @@ class CustomDataManager:
 
         Raises:
             ValueError: If an input file has no data entry, if the config is
-                invalid, or if a remote ``dir_path`` names a whole bucket.
+                invalid, if a remote ``dir_path`` names a whole bucket, or if
+                ``dir_path`` is the working directory.
         """
 
         if validate_data:
@@ -1593,19 +1594,12 @@ class CustomDataManager:
         self.validate_config()
 
         filesystem, root = url_to_fs(os.fspath(dir_path))
-        if isinstance(filesystem, LocalFileSystem):
-            filesystem.makedirs(root, exist_ok=True)
-            for existing in filesystem.ls(root, detail=True):
-                if existing["type"] == "directory":
-                    filesystem.rm(existing["name"], recursive=True)
-                else:
-                    filesystem.rm_file(existing["name"])
-        else:
-            if "/" not in root.strip("/"):
-                raise ValueError(f"Refusing to empty a whole bucket: {dir_path}")
-            # Object stores have no directories, and fsspec's rm reads names as globs.
-            for path in filesystem.find(root):
-                filesystem.rm_file(path)
+        # gcsfs deletes the bucket itself when the root has no key.
+        if "/" not in root.strip("/"):
+            raise ValueError(f"Refusing to empty a whole bucket: {dir_path}")
+        with contextlib.suppress(FileNotFoundError):
+            filesystem.rm(root, recursive=True)
+        filesystem.makedirs(root, exist_ok=True)
 
         self.export_config(dir_path)
 

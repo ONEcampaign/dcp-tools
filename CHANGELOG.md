@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `ValueError` for a remote path. Install the `gcs` extra (`dcp-tools[gcs]`) to export to GCS.
 
 ### Changed
+- `export_all` deletes and recreates the target directory instead of emptying it. It raises a
+  `ValueError` for the working directory, and replaces a symlink to a directory with a real one.
 - Requires `fsspec`.
 
 ## [1.2.0] - 2026-10-26

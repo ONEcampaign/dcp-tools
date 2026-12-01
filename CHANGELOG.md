@@ -8,16 +8,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- `export_all`, `export_config`, `export_data`, `export_mcf_file` and `export_vertical_specs` write
-  to fsspec URLs such as `gs://bucket/folder` as well as local paths. `export_all` deletes every
-  object under a remote prefix before writing, and raises a `ValueError` for a URL that names a
-  whole bucket. `export_mcf_file` and `Nodes.export_to_mcf_file` with `overwrite=False` raise a
-  `ValueError` for a remote path. Install the `gcs` extra (`dcp-tools[gcs]`) to export to GCS.
-- `Nodes.export_to_mcf_file` creates the file's parent directory if it is missing.
+- The `export_*` methods of `CustomDataManager` write to URLs such as `gs://bucket/folder`. Install
+  the `gcs` extra (`dcp-tools[gcs]`) for GCS. `export_all` refuses a URL that names a whole bucket,
+  and `overwrite=False` refuses a remote path.
+- `Nodes.export_to_mcf_file` creates a missing parent directory.
 
 ### Changed
-- `export_all` deletes and recreates the target directory instead of emptying it. It raises a
-  `ValueError` for the working directory, and replaces a symlink to a directory with a real one.
+- `export_all` deletes and recreates the target directory, so it refuses the working directory and
+  replaces a symlink to a directory with a real one.
 - Requires `fsspec`.
 
 ## [1.2.0] - 2026-10-26

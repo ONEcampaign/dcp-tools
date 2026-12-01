@@ -3,6 +3,7 @@ import os
 import tempfile
 from unittest.mock import patch
 
+import fsspec
 import pandas as pd
 import pytest
 
@@ -418,6 +419,80 @@ def test_export_all_empties_the_directory_first(tmp_path):
     assert (tmp_path / "config.json").exists()
     assert (tmp_path / "custom_nodes.mcf").is_file()
     assert not (tmp_path / "stale.csv").exists()
+
+
+@pytest.fixture
+def memory_filesystem():
+    """fsspec's in-memory filesystem, emptied after the test."""
+    filesystem = fsspec.filesystem("memory")
+    yield filesystem
+    filesystem.store.clear()
+    filesystem.pseudo_dirs[:] = [""]
+
+
+def _manager_with_every_bundle_file():
+    manager = CustomDataManager()
+    manager.add_source(dcid="S", url="http://s")
+    manager.add_provenance(dcid="P", url="http://p", source="S")
+    manager.set_include_input_subdirs(True)
+    manager.add_input_file(
+        file_name="sub/gdp.csv",
+        provenance="P",
+        data=pd.DataFrame({"a": [1.5, 2.0], "b": ["x", "y"]}),
+        column_mappings={"value": "a"},
+    )
+    manager.add_variable_to_mcf(dcid="MyVariable", name="My Variable")
+    manager.add_vertical_spec(verticals=["PersonCountVertical"])
+    return manager
+
+
+def test_export_all_writes_to_an_fsspec_url(tmp_path, monkeypatch, memory_filesystem):
+    """An fsspec URL gets the same files as a local export, and nothing lands locally."""
+    manager = _manager_with_every_bundle_file()
+    local = tmp_path / "local" / "bundle"
+    manager.export_all(local)
+    working_directory = tmp_path / "cwd"
+    working_directory.mkdir()
+    monkeypatch.chdir(working_directory)
+
+    manager.export_all("memory://bucket/bundle")
+
+    remote_files = {
+        path.removeprefix("/bucket/bundle/"): memory_filesystem.cat_file(path)
+        for path in memory_filesystem.find("/bucket/bundle")
+    }
+    local_files = {
+        path.relative_to(local).as_posix(): path.read_bytes()
+        for path in local.rglob("*")
+        if path.is_file()
+    }
+    assert remote_files == local_files
+    assert list(working_directory.iterdir()) == []
+
+
+def test_export_all_empties_a_remote_prefix_first(memory_filesystem):
+    """Every object under the prefix is deleted, at any depth."""
+    memory_filesystem.pipe("/bucket/bundle/stale.csv", b"col\n1\n")
+    memory_filesystem.pipe("/bucket/bundle/old/nodes.mcf", b"gone")
+    manager = CustomDataManager()
+    manager.add_variable_to_mcf(dcid="MyVariable", name="My Variable")
+
+    manager.export_all("memory://bucket/bundle")
+
+    assert sorted(memory_filesystem.find("/bucket/bundle")) == [
+        "/bucket/bundle/config.json",
+        "/bucket/bundle/custom_nodes.mcf",
+    ]
+
+
+def test_export_mcf_file_refuses_to_append_to_a_remote_path(memory_filesystem):
+    manager = CustomDataManager()
+    manager.add_variable_to_mcf(dcid="MyVariable", name="My Variable")
+
+    with pytest.raises(ValueError, match="append"):
+        manager.export_mcf_file("memory://bucket/bundle", overwrite=False)
+
+    assert not memory_filesystem.exists("/bucket/bundle/custom_nodes.mcf")
 
 
 def test_export_all_keeps_previous_bundle_when_config_is_invalid(tmp_path):

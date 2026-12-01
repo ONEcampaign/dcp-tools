@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- `export_all`, `export_config`, `export_data`, `export_mcf_file` and `export_vertical_specs` write
+  to fsspec URLs such as `gs://bucket/folder` as well as local paths. `export_all` deletes every
+  object under a remote prefix before writing. `export_mcf_file` with `overwrite=False` raises a
+  `ValueError` for a remote path. Install the `gcs` extra (`dcp-tools[gcs]`) to export to GCS.
+
+### Changed
+- Requires `fsspec`.
+
 ## [1.2.0] - 2026-10-26
 
 ### Added

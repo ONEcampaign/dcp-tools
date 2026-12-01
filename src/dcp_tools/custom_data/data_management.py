@@ -4,13 +4,15 @@ from __future__ import annotations
 
 import json
 import logging
-import shutil
+import os
+import posixpath
 from collections.abc import Sequence
 from os import PathLike
 from pathlib import Path
 from typing import Any
 
 import pandas as pd
+from fsspec.core import url_to_fs
 
 from dcp_tools.custom_data.config_utils import (
     DuplicatePolicy,
@@ -1429,12 +1431,12 @@ class CustomDataManager:
         # Default importName to the export directory name (matching the prep job's
         # fallback) for this export only, without mutating manager state, so
         # re-exporting to another directory picks up that directory's name.
+        filesystem, root = url_to_fs(os.fspath(dir_path))
         config = self._config
         if config.import_name is None:
-            config = config.model_copy(update={"import_name": Path(dir_path).name})
+            config = config.model_copy(update={"import_name": posixpath.basename(root)})
 
-        output_path = Path(dir_path) / "config.json"
-        with output_path.open("w") as f:
+        with filesystem.open(f"{root}/config.json", "w") as f:
             f.write(config.model_dump_json(indent=4, exclude_none=True, by_alias=True))
 
     def export_mcf_file(
@@ -1448,18 +1450,22 @@ class CustomDataManager:
         Args:
             dir_path: Path to the directory where the MCF file will be exported.
             mcf_file_name: Name of the MCF file (must end in .mcf). Defaults to "custom_nodes.mcf".
-            overwrite: If True, overwrite the file if it exists. Defaults to True.
+            overwrite: If True, overwrite the file if it exists. If False, append to
+                it, which a remote path refuses with a ValueError. Defaults to True.
         """
         mcf_file_name = validate_mcf_file_name(mcf_file_name)
 
-        output_path = Path(dir_path) / mcf_file_name
+        filesystem, root = url_to_fs(os.fspath(dir_path))
+        output_path = f"{root}/{mcf_file_name}"
 
         nodes = self._mcf_nodes.get(mcf_file_name)
         if not nodes:
             raise ValueError(f"No data available for '{mcf_file_name}'")
 
-        output_path.parent.mkdir(parents=True, exist_ok=True)
-        nodes.export_to_mcf_file(file_path=output_path, overwrite=overwrite)
+        filesystem.makedirs(posixpath.dirname(output_path), exist_ok=True)
+        nodes.export_to_mcf_file(
+            file_path=filesystem.unstrip_protocol(output_path), overwrite=overwrite
+        )
 
     def config_to_dict(self) -> dict:
         """Export the config to a dictionary
@@ -1491,10 +1497,12 @@ class CustomDataManager:
         if not self._data:
             raise ValueError("No data to export")
 
+        filesystem, root = url_to_fs(os.fspath(dir_path))
         for file, data in self._data.items():
-            path = Path(dir_path) / file
-            path.parent.mkdir(parents=True, exist_ok=True)
-            data.to_csv(path, index=False)
+            path = f"{root}/{file}"
+            filesystem.makedirs(posixpath.dirname(path), exist_ok=True)
+            with filesystem.open(path, "w", encoding="utf-8", newline="") as f:
+                data.to_csv(f, index=False)
 
     def export_vertical_specs(self, dir_path: str | PathLike[str]) -> None:
         """Export the vertical-specs file as ``{"specs": [...]}`` JSON.
@@ -1517,9 +1525,10 @@ class CustomDataManager:
         payload = {
             "specs": [spec.model_dump(mode="json") for spec in self._vertical_specs]
         }
-        output_path = Path(dir_path) / file_name
-        output_path.parent.mkdir(parents=True, exist_ok=True)
-        with output_path.open("w") as f:
+        filesystem, root = url_to_fs(os.fspath(dir_path))
+        output_path = f"{root}/{file_name}"
+        filesystem.makedirs(posixpath.dirname(output_path), exist_ok=True)
+        with filesystem.open(output_path, "w") as f:
             f.write(json.dumps(payload, indent=4))
 
     def validate_all_input_files_have_data(self) -> CustomDataManager:
@@ -1553,12 +1562,15 @@ class CustomDataManager:
     ) -> None:
         """Export the config, MCF files, and data to a directory
 
-        ``export_all`` empties ``dir_path`` and then writes the complete bundle. To
-        export only the config (deferring MCF export), use ``export_config`` directly.
-        To export a single MCF file, use `export_mcf_file`.
+        ``export_all`` empties ``dir_path`` and then writes the complete bundle. Given
+        a remote URL such as ``gs://bucket/folder``, it deletes every object under
+        that prefix before writing. To export only the config (deferring MCF export),
+        use ``export_config`` directly. To export a single MCF file, use
+        `export_mcf_file`.
 
         Args:
-            dir_path: Path to the directory where the config and data will be exported.
+            dir_path: Path or fsspec URL of the directory where the config and data
+                will be exported.
             validate_data: If True, raise a ValueError before exporting if any input
                 file declared in the config does not have a corresponding data entry.
                 Defaults to False.
@@ -1575,13 +1587,13 @@ class CustomDataManager:
         # previous export in place to fix and retry against.
         self.validate_config()
 
-        dir_path = Path(dir_path)
-        dir_path.mkdir(parents=True, exist_ok=True)
-        for existing in dir_path.iterdir():
-            if existing.is_dir() and not existing.is_symlink():
-                shutil.rmtree(existing)
+        filesystem, root = url_to_fs(os.fspath(dir_path))
+        filesystem.makedirs(root, exist_ok=True)
+        for existing in filesystem.ls(root, detail=True):
+            if existing["type"] == "directory" and not existing.get("islink"):
+                filesystem.rm(existing["name"], recursive=True)
             else:
-                existing.unlink()
+                filesystem.rm_file(existing["name"])
 
         self.export_config(dir_path)
 

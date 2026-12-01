@@ -1,10 +1,13 @@
 from __future__ import annotations
 
+import os
 from enum import Enum
 from os import PathLike
 from pathlib import Path
 from typing import Any
 
+from fsspec.core import url_to_fs
+from fsspec.implementations.local import LocalFileSystem
 from pydantic import BaseModel, ConfigDict, Field, PrivateAttr, model_validator
 from pydantic.alias_generators import to_camel
 
@@ -252,11 +255,17 @@ class Nodes(BaseModel):
 
         Args:
             file_path: The path of the file to which to export.
-            overwrite: If True, overwrite the file if it exists. If False, append to the file.
-        """
-        mode = "w" if overwrite else "a"
+            overwrite: If True, overwrite the file if it exists. If False, append to the
+                file, which a remote path refuses.
 
-        with open(file_path, mode) as f:
+        Raises:
+            ValueError: If ``overwrite`` is False and the path is remote.
+        """
+        filesystem, path = url_to_fs(os.fspath(file_path))
+        if not overwrite and not isinstance(filesystem, LocalFileSystem):
+            raise ValueError(f"Cannot append to a remote MCF file: {file_path}")
+
+        with filesystem.open(path, "w" if overwrite else "a") as f:
             for node in self.nodes:
                 f.write(node.to_mcf())
 

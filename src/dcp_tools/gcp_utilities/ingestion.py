@@ -88,8 +88,8 @@ def _check_workflow_contract(client: IngestionJobClient) -> None:
     except (OSError, ValueError, RuntimeError, GoogleAuthError) as e:
         raise WorkflowContractError(
             f"Could not read the definition of workflow '{workflow}' to confirm it "
-            f"belongs to a Data Commons Platform 1.1.6 or later stack: {e}. Reading it needs "
-            f"roles/workflows.viewer. {override}"
+            f"belongs to a Data Commons Platform 1.1.6 or later stack: {e}. "
+            f"Reading it needs roles/workflows.viewer. {override}"
         ) from e
 
     if not source:
@@ -101,13 +101,13 @@ def _check_workflow_contract(client: IngestionJobClient) -> None:
         raise WorkflowContractError(
             f"Workflow '{workflow}' belongs to a Data Commons Platform stack older "
             "than 1.1.6: it does not create its preprocessing job on Cloud Batch. "
-            "dcp-tools 1.1 starts ingestion only on DCP 1.1.6 and later. Use dcp-tools 1.0 "
-            f"with DCP stacks up to 1.1.5. {override}"
+            "dcp-tools 1.1 starts ingestion only on DCP 1.1.6 and later. "
+            f"Use dcp-tools 1.0 with DCP stacks up to 1.1.5. {override}"
         )
 
 
 def check_ingestion_workflow_contract(settings: KGSettings) -> None:
-    """Check that the ingestion workflow comes from a Data Commons Platform 1.1.6 or later stack.
+    """Check that the ingestion workflow comes from a DCP 1.1.6 or later stack.
 
     Reads the workflow's definition from the Workflows API with the credentials
     `run_ingestion_workflow` uses: Application Default Credentials, impersonating
@@ -133,7 +133,8 @@ def run_ingestion_workflow(
     """Trigger the ingestion workflow to load data into the knowledge graph.
 
     Runs the check in `check_ingestion_workflow_contract` first and refuses to
-    start a workflow that does not come from a Data Commons Platform 1.1.6 or later stack.
+    start a workflow that does not come from a Data Commons Platform 1.1.6 or later
+    stack.
     Both calls use Application Default Credentials, impersonating
     `ingestion_service_account` when it is set.
 

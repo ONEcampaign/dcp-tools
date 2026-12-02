@@ -46,7 +46,7 @@ def add_parser(subparsers: argparse._SubParsersAction) -> None:
     parser.add_argument(
         "--skip-workflow-contract-check",
         action="store_true",
-        help="Start the workflow without checking it comes from a DCP 1.1.6 stack",
+        help="Skip the check that the workflow comes from a DCP 1.1.6 or later stack",
     )
     add_wait_arguments(parser)
     parser.set_defaults(func=partial(run, parser=parser))

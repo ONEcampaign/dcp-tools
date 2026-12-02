@@ -17,8 +17,8 @@ logger = logging.getLogger(__name__)
 WORKFLOWS_API = "https://workflows.googleapis.com/v1"
 WORKFLOW_EXECUTIONS_API = "https://workflowexecutions.googleapis.com/v1"
 
-# The DCP 1.1.6 and 1.1.7 ingestion workflows create their preprocessing Cloud Batch job
-# themselves, which is why datacommons-admin 1.1.6 and 1.1.7 send only the import list.
+# Ingestion workflows from DCP 1.1.6 on create their preprocessing Cloud Batch job
+# themselves, which is why datacommons-admin from 1.1.6 on sends only the import list.
 # DCP 1.1.5 and earlier run a Cloud Run job instead and need a temp location in the
 # request.
 DCP_116_WORKFLOW_MARKER = "googleapis.batch.v1.projects.locations.jobs.create"
@@ -75,7 +75,7 @@ def _get_json(session: AuthorizedSession, url: str) -> dict[str, Any]:
 
 
 def _check_workflow_contract(client: IngestionJobClient) -> None:
-    """Refuse a workflow that does not come from a DCP 1.1.6 or 1.1.7 stack."""
+    """Refuse a workflow that does not come from a DCP 1.1.6 or later stack."""
     workflow = client.full_workflow_name
     override = (
         "Pass skip_workflow_contract_check=True (--skip-workflow-contract-check on "
@@ -88,26 +88,26 @@ def _check_workflow_contract(client: IngestionJobClient) -> None:
     except (OSError, ValueError, RuntimeError, GoogleAuthError) as e:
         raise WorkflowContractError(
             f"Could not read the definition of workflow '{workflow}' to confirm it "
-            f"belongs to a Data Commons Platform 1.1.6 or 1.1.7 stack: {e}. Reading it needs "
+            f"belongs to a Data Commons Platform 1.1.6 or later stack: {e}. Reading it needs "
             f"roles/workflows.viewer. {override}"
         ) from e
 
     if not source:
         raise WorkflowContractError(
             f"The definition of workflow '{workflow}' has no source to confirm it "
-            f"belongs to a Data Commons Platform 1.1.6 or 1.1.7 stack. {override}"
+            f"belongs to a Data Commons Platform 1.1.6 or later stack. {override}"
         )
     if DCP_116_WORKFLOW_MARKER not in source:
         raise WorkflowContractError(
             f"Workflow '{workflow}' belongs to a Data Commons Platform stack older "
             "than 1.1.6: it does not create its preprocessing job on Cloud Batch. "
-            "dcp-tools 1.1 starts ingestion only on DCP 1.1.6 and 1.1.7. Use dcp-tools 1.0 "
+            "dcp-tools 1.1 starts ingestion only on DCP 1.1.6 and later. Use dcp-tools 1.0 "
             f"with DCP stacks up to 1.1.5. {override}"
         )
 
 
 def check_ingestion_workflow_contract(settings: KGSettings) -> None:
-    """Check that the ingestion workflow comes from a Data Commons Platform 1.1.6 or 1.1.7 stack.
+    """Check that the ingestion workflow comes from a Data Commons Platform 1.1.6 or later stack.
 
     Reads the workflow's definition from the Workflows API with the credentials
     `run_ingestion_workflow` uses: Application Default Credentials, impersonating
@@ -119,7 +119,7 @@ def check_ingestion_workflow_contract(settings: KGSettings) -> None:
 
     Raises:
         WorkflowContractError: The workflow definition could not be read, or does
-            not come from a DCP 1.1.6 or 1.1.7 stack.
+            not come from a DCP 1.1.6 or later stack.
     """
     _check_workflow_contract(_ingestion_client(settings))
 
@@ -133,7 +133,7 @@ def run_ingestion_workflow(
     """Trigger the ingestion workflow to load data into the knowledge graph.
 
     Runs the check in `check_ingestion_workflow_contract` first and refuses to
-    start a workflow that does not come from a Data Commons Platform 1.1.6 or 1.1.7 stack.
+    start a workflow that does not come from a Data Commons Platform 1.1.6 or later stack.
     Both calls use Application Default Credentials, impersonating
     `ingestion_service_account` when it is set.
 
@@ -150,7 +150,7 @@ def run_ingestion_workflow(
 
     Raises:
         WorkflowContractError: The workflow definition could not be read, or does
-            not come from a DCP 1.1.6 or 1.1.7 stack.
+            not come from a DCP 1.1.6 or later stack.
         RuntimeError: The workflow could not be started, or its response held no
             execution name.
     """

@@ -100,7 +100,8 @@ def _check_workflow_contract(client: IngestionJobClient) -> None:
     if DCP_116_WORKFLOW_MARKER not in source:
         raise WorkflowContractError(
             f"Workflow '{workflow}' belongs to a Data Commons Platform stack older "
-            "than 1.1.6: it does not create its preprocessing job on Cloud Batch. "
+            "than 1.1.6, because it does not create its preprocessing job on Cloud "
+            "Batch. "
             "dcp-tools 1.1 starts ingestion only on DCP 1.1.6 and later. "
             f"Use dcp-tools 1.0 with DCP stacks up to 1.1.5. {override}"
         )

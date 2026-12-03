@@ -193,5 +193,4 @@ namespace segment too.
 
 - [Preparing data](preparing-data.md) walks through `CustomDataManager` end to end: sources,
   provenances, variables, input files, and export.
-- [CLI tools](cli-tools.md) covers `csv2mcf`, for building MCF node files straight from a CSV
-  without going through `CustomDataManager`.
+- [CLI source](https://github.com/ONEcampaign/dcp-tools/blob/main/src/dcp_tools/cli/csv2mcf.py) defines `csv2mcf`, which builds MCF node files directly from a CSV, outside `CustomDataManager`. Run `dcp-tools csv2mcf --help` for options.

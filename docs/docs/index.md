@@ -36,4 +36,4 @@ the platform itself works. This site covers the tooling that prepares and loads 
 - **[Preparing data](preparing-data.md)**: task recipes covering the full `CustomDataManager` surface, from input files and custom dimensions to schema nodes and config merging.
 - **[Why config.json and MCF](dc-schemas.md)**: the reasoning behind the `config.json`/MCF split, dcid minting rules, and how multi-entity observations use custom dimensions.
 - **[Loading data](loading-data.md)**: upload prepared files to Cloud Storage and trigger the job that loads them into your instance.
-- **[CLI tools](cli-tools.md)**: reference for the `dcp-tools` command and its subcommands.
+- **[CLI source](https://github.com/ONEcampaign/dcp-tools/tree/main/src/dcp_tools/cli)**: the `dcp-tools` command and its subcommands. `dcp-tools --help` lists the subcommands, and `dcp-tools <command> --help` lists each command's options.

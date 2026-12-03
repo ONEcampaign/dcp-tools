@@ -311,8 +311,7 @@ the deepest group's dcid. Rename CSV columns to node field names with
     `custom_groups.mcf`. If you export both files, this doesn't matter. If you only export one,
     it does.
 
-The `dcp-tools csv2mcf` CLI command wraps the same conversion for a CSV that isn't going through a
-`CustomDataManager` at all. See [CLI tools](cli-tools.md) for the command reference.
+The `dcp-tools csv2mcf` command wraps the same conversion for a CSV outside `CustomDataManager`. Run `dcp-tools csv2mcf --help` for options, or read the [source](https://github.com/ONEcampaign/dcp-tools/blob/main/src/dcp_tools/cli/csv2mcf.py).
 
 ## How to rename and remove variables
 
@@ -463,5 +462,5 @@ To export pieces individually instead of all at once:
   are.
 - [Loading data](loading-data.md): upload the exported bundle to Google Cloud Storage and trigger
   the ingestion workflow.
-- [CLI tools](cli-tools.md): the `dcp-tools csv2mcf` command for CSV-to-MCF conversion outside a
+- [CLI source](https://github.com/ONEcampaign/dcp-tools/blob/main/src/dcp_tools/cli/csv2mcf.py): the `dcp-tools csv2mcf` command for CSV-to-MCF conversion outside
   `CustomDataManager`.

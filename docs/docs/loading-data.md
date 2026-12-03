@@ -185,4 +185,4 @@ Ingestion itself runs as a Cloud Workflow execution (`ingestion_workflow_name` i
 ## See also
 
 - [Preparing data](preparing-data.md): build the `config.json`, CSV, and MCF bundle before uploading it.
-- [CLI tools](cli-tools.md): full flag reference for `upload`, `ingest`, and `pipeline`.
+- [CLI source](https://github.com/ONEcampaign/dcp-tools/tree/main/src/dcp_tools/cli): the `upload`, `ingest`, and `pipeline` commands. `dcp-tools <command> --help` lists the options.

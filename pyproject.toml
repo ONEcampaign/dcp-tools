@@ -1,6 +1,6 @@
 [project]
 name = "dcp-tools"
-version = "1.2.1"
+version = "1.2.2"
 description = "Tools to work with the Data Commons Platform."
 authors = [
     { name = "ONE Campaign" },

@@ -6,6 +6,7 @@ import time
 from dataclasses import dataclass
 from typing import Any
 
+import google.auth
 from datacommons_admin.core.clients import IngestionJobClient
 from google.auth.exceptions import GoogleAuthError
 from google.auth.transport.requests import AuthorizedSession
@@ -16,6 +17,7 @@ logger = logging.getLogger(__name__)
 
 WORKFLOWS_API = "https://workflows.googleapis.com/v1"
 WORKFLOW_EXECUTIONS_API = "https://workflowexecutions.googleapis.com/v1"
+CLOUD_PLATFORM_SCOPE = "https://www.googleapis.com/auth/cloud-platform"
 
 # Ingestion workflows from DCP 1.1.6 on create their preprocessing Cloud Batch job
 # themselves, which is why datacommons-admin from 1.1.6 on sends only the import list.
@@ -57,12 +59,19 @@ class IngestionExecutionState:
 
 
 def _ingestion_client(settings: KGSettings) -> IngestionJobClient:
-    return IngestionJobClient(
+    client = IngestionJobClient(
         workflow_name=settings.ingestion_workflow_name,
         service_account_email=settings.ingestion_service_account,
         project_id=settings.gcp_project_id,
         location=settings.gcp_region,
     )
+    if not settings.ingestion_service_account:
+        # Without a service account, the client calls with unscoped Application
+        # Default Credentials, which a service account key or an impersonated
+        # identity cannot exchange for an access token.
+        credentials, _ = google.auth.default(scopes=[CLOUD_PLATFORM_SCOPE])
+        client.session = AuthorizedSession(credentials)
+    return client
 
 
 def _get_json(session: AuthorizedSession, url: str) -> dict[str, Any]:

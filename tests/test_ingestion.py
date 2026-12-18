@@ -236,6 +236,25 @@ def test_get_ingestion_execution_state(
     assert state == expected
 
 
+def test_ingestion_without_service_account_uses_scoped_credentials(
+    client: MagicMock,
+) -> None:
+    settings = TEST_SETTINGS.model_copy(update={"ingestion_service_account": None})
+    with (
+        patch("google.auth.default", return_value=("credentials", None)) as default,
+        patch(
+            "dcp_tools.gcp_utilities.ingestion.AuthorizedSession",
+            return_value=client.session,
+        ) as session_class,
+    ):
+        get_ingestion_execution_state(settings, EXECUTION)
+
+    default.assert_called_once_with(
+        scopes=["https://www.googleapis.com/auth/cloud-platform"]
+    )
+    session_class.assert_called_once_with("credentials")
+
+
 def test_get_ingestion_execution_state_raises_on_http_error(client: MagicMock) -> None:
     client.session.get.return_value = http_response(404, {"error": {"code": 404}})
 

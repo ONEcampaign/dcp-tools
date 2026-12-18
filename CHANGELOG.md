@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- `run_ingestion_workflow`, `wait_for_ingestion` and the ingestion commands start and follow the
+  workflow with a service account key or an impersonated identity as Application Default
+  Credentials when `ingestion_service_account` is not set. They ask for credentials with the
+  `cloud-platform` scope, which Google requires to issue a token for those identities.
+
 ## [1.2.1] - 2026-12-02
 
 ### Changed

@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.2] - 2026-12-18
+
 ### Fixed
 - `run_ingestion_workflow`, `wait_for_ingestion` and the ingestion commands start and follow the
   workflow with a service account key or an impersonated identity as Application Default
@@ -519,4 +521,5 @@ Released for external preview and testing.
 [1.1.0]: https://github.com/ONEcampaign/dcp-tools/compare/v1.0.1...v1.1.0
 [1.2.0]: https://github.com/ONEcampaign/dcp-tools/compare/v1.1.0...v1.2.0
 [1.2.1]: https://github.com/ONEcampaign/dcp-tools/compare/v1.2.0...v1.2.1
-[unreleased]: https://github.com/ONEcampaign/dcp-tools/compare/v1.2.1...HEAD
+[1.2.2]: https://github.com/ONEcampaign/dcp-tools/compare/v1.2.1...v1.2.2
+[unreleased]: https://github.com/ONEcampaign/dcp-tools/compare/v1.2.2...HEAD
